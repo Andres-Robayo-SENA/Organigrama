@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organigrama CDM</title>
+
+    <style>
+        :root {
+            --verde-sena: #39A900;
+            --verde-claro: #a5d6a7;
+            --azul: #00304D;
+            --gris: #f4f6f8;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--gris);
+        }
+
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity .6s ease, visibility .6s ease;
+        }
+
+        #loader.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loader-content img {
+            width: 220px;
+        }
+
+        .diagram {
+            padding: 60px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .node {
+            background: white;
+            color: var(--azul);
+            padding: 10px 16px;
+            border-radius: 10px;
+            margin: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 12px;
+            min-width: 200px;
+            border: 1.5px solid var(--verde-sena);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .node:hover {
+            background: var(--verde-sena);
+            color: white;
+            transform: scale(1.02);
+        }
+
+        .node.large {
+            font-size: 15px;
+            padding: 16px 24px;
+            min-width: 240px;
+            font-weight: bold;
+            border-width: 2px;
+        }
+
+        .node.nivel-con {
+            background: var(--verde-sena);
+            color: white;
+            border-color: var(--verde-sena);
+        }
+
+        .node.nivel-dir {
+            background: var(--azul);
+            color: white;
+            border-color: var(--azul);
+        }
+
+        .node.nivel-con:hover,
+        .node.nivel-dir:hover {
+            background: white;
+            color: var(--azul);
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .connector {
+            width: 2px;
+            height: 35px;
+            background: var(--verde-claro);
+            margin: 5px 0;
+        }
+
+        .staff-container {
+            display: flex;
+            width: 100%;
+            max-width: 1000px;
+            justify-content: center;
+            align-items: stretch;
+        }
+
+        .staff-column {
+            display: flex;
+            flex-direction: column;
+            width: 45%;
+            justify-content: flex-start;
+        }
+
+        .staff-column.left {
+            align-items: flex-end;
+            padding-right: 30px;
+        }
+
+        .staff-column.right {
+            align-items: flex-start;
+            padding-left: 30px;
+        }
+
+        .staff-column .node {
+            margin: 6px 0;
+        }
+
+        .staff-line {
+            width: 2px;
+            background: var(--verde-claro);
+        }
+
+        /* --- ESTILOS DEL MODAL --- */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: .4s ease;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 1100px;
+            padding: 40px;
+            border-radius: 18px;
+            text-align: center;
+            position: relative;
+            max-height: 85vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .modal-image {
+            width: 240px;
+            height: 240px;
+            margin: 0 auto 20px auto;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 5px solid var(--verde-sena);
+        }
+
+        .modal-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 30px;
+            color: #ccc;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close:hover {
+            color: var(--azul);
+        }
+
+        /* --- ESTILOS GENERALES DE CARTAS --- */
+        .cards-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: var(--gris);
+            border: 2px solid var(--verde-sena);
+            border-radius: 12px;
+            padding: 20px;
+            flex: 1;
+            min-width: 220px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            text-align: left;
+        }
+
+        .card h3 {
+            color: var(--azul);
+            margin-top: 0;
+            border-bottom: 2px solid var(--verde-claro);
+            padding-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .card p {
+            font-size: 14px;
+            color: #333;
+            white-space: pre-line;
+            margin-bottom: 0;
+        }
+
+        /* --- NUEVO: ESTILOS PARA LA VISTA DE JERARQUÍA --- */
+        .card-foto {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--verde-sena);
+            margin: 0 auto 15px auto;
+            display: block;
+        }
+
+        .jerarquia-top {
+            display: flex;
+            gap: 30px;
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+        .jerarquia-bottom {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            gap: 20px;
+            align-items: flex-start;
+            margin-top: 30px;
+        }
+
+        .jerarquia-bottom.grid-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+
+        .jerarquia-bottom.grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .jerarquia-bottom.grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .jerarquia-bottom.grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .jerarquia-bottom.grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .jerarquia-bottom.grid-5 .card-apoyo {
+            padding: 10px 5px;
+        }
+
+        .jerarquia-bottom.grid-5 .card-foto {
+            width: 100px;
+            height: 100px;
+        }
+
+        .card-superior {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .card-superior::after {
+            content: "";
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            width: 2px;
+            height: 35px;
+            background: var(--verde-claro);
+            transform: translateX(-50%);
+        }
+
+        .apoyo-group {
+            display: flex;
+            gap: 15px;
+            position: relative;
+            flex-wrap: wrap;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .apoyo-group.directo {
+            flex-direction: column;
+            justify-content: flex-start;
+            border: 2px solid var(--verde-sena);
+            border-radius: 12px;
+            padding: 25px 15px 15px;
+        }
+
+        /* TÍTULOS FLOTANTES PARA LOS APOYOS DIRECTOS (IZQ Y DER) */
+        .apoyo-group.directo::before {
+            content: "Apoyo directo";
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 0 15px;
+            color: var(--verde-sena);
+            font-weight: bold;
+            font-size: 13px;
+            border: 2px solid var(--verde-sena);
+            border-radius: 20px;
+            white-space: nowrap;
+            /* Evita que el texto se parta en dos líneas */
+            z-index: 1;
+        }
+
+        /* LA CAJA DEL EQUIPO TRANSVERSAL */
+        .apoyo-group.compartido {
+            border: 2px solid var(--verde-sena);
+            border-radius: 12px;
+            padding: 25px 15px 15px;
+            background-color: rgba(57, 169, 0, 0.03);
+            justify-content: center;
+            flex: 3;
+        }
+
+        .apoyo-group.compartido::before {
+            content: "Apoyos compartidos";
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 0 15px;
+            color: var(--verde-sena);
+            font-weight: bold;
+            font-size: 13px;
+            border: 2px solid var(--verde-sena);
+            border-radius: 20px;
+            z-index: 1;
+        }
+
+        .card-apoyo {
+            text-align: center;
+            padding: 15px 10px;
+            min-width: 0;
+        }
+
+        .card-apoyo h3 {
+            font-size: 14px;
+        }
+
+        .card-apoyo p {
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loader">
+        <div class="loader-content">
+            <img src="logo-sena.png" alt="Cargando...">
+        </div>
+    </div>
+
+    <div class="diagram">
+
+        <div class="node large nivel-con">CONSEJO DIRECTIVO NACIONAL</div>
+        <div class="connector"></div>
+
+        <div class="node large nivel-con">DIRECCIÓN GENERAL</div>
+        <div class="connector"></div>
+
+        <div class="row">
+            <div class="node nivel-dir">Dirección de Sistema Nacional de Formación para el Trabajo</div>
+            <div class="node nivel-dir">Dirección de Promoción y Relaciones Corporativas</div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="node large nivel-dir">Direcciones Regionales y del Distrito Capital</div>
+        <div class="connector"></div>
+
+        <div class="node large nivel-dir">Centros de Formación Profesional Integral</div>
+        <div class="connector"></div>
+
+        <div class="node large">Subdirección CDM</div>
+        <div class="connector"></div>
+
+        <div class="staff-container">
+            <div class="staff-column left">
+                <div class="node">Comités</div>
+                <div class="node">Grupo Administrativo Complejo Paloquemao</div>
+                <div class="node">Mesas Sectoriales</div>
+                <div class="node">Tecnoparque Nodo Bogotá</div>
+                <div class="node">Tecnoacademia</div>
+                <div class="node">Laboratorio de Calibración Medicion Industriales</div>
+            </div>
+
+            <div class="staff-line"></div>
+
+            <div class="staff-column right">
+                <div class="node">Secretaría</div>
+                <div class="node">Apoyo logistico</div>
+                <div class="node">Gestion contractual</div>
+                <div class="node">Sistema Integrado de Gestión SIGA</div>
+                <div class="node">Talento Humano</div>
+                <div class="node">Gestión Documental</div>
+                <div class="node">TEO´s</div>
+            </div>
+        </div>
+
+        <div class="connector"></div>
+
+        <div class="row">
+            <div class="node">Administración Educativa</div>
+            <div class="node">Coordinación de formación profesional integral</div>
+            <div class="node">Coordinación Académica</div>
+        </div>
+
+        <div class="connector"></div>
+
+        <div class="row">
+            <div class="node">Contrato de Aprendizaje</div>
+            <div class="node large">Instructores</div>
+            <div class="node">Bienestar al Aprendiz</div>
+        </div>
+        <div class="row">
+            <div class="node">Servicios Tecnológicos (TICs)</div>
+            <div class="node">Biblioteca</div>
+            <div class="node">Relacionamiento Corporativo</div>
+            <div class="node">Evaluación y Certificación de Competencias Laborales</div>
+            <div class="node">Grupo de investigación GIDIME</div>
+            <div class="node">Agencia Pública de Empleo</div>
+            <div class="node">Egresados</div>
+            <div class="node">Articulación con la Educación Media</div>
+            <div class="node">Formación de Instructores</div>
+            <div class="node">Emprendimiento</div>
+            <div class="node">Diseño Curricular</div>
+            <div class="node">Registro calificado</div>
+            <div class="node">Bilinguismo</div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="close" onclick="closeModal()">✖</div>
+
+            <div id="vista-normal">
+                <div class="modal-image">
+                    <img id="modalFoto" src="logo-sena.png">
+                </div>
+                <h2 id="titulo"></h2>
+                <p id="descripcion" style="white-space: pre-line;"></p>
+            </div>
+
+            <div id="vista-cartas" style="display: none;">
+                <h2 id="titulo-cartas" style="margin-bottom: 20px; color: var(--azul);"></h2>
+                <p id="descripcion-cartas"
+                    style="margin-bottom: 30px; white-space: pre-line; font-size: 16px; color: #333;"></p>
+                <div class="cards-container" id="cards-container">
+                </div>
+            </div>
+
+            <div id="vista-jerarquia" style="display: none;">
+                <h2 id="titulo-jerarquia" style="margin-bottom: 20px; color: var(--azul);"></h2>
+                <p id="descripcion-jerarquia"
+                    style="margin-bottom: 30px; white-space: pre-line; font-size: 16px; color: #333;"></p>
+
+                <div class="jerarquia-top" id="jerarquia-top-container">
+                </div>
+
+                <div class="jerarquia-bottom" id="jerarquia-bottom-container">
+                </div>
+
+                <div class="jerarquia-bottom" id="jerarquia-inferior-container"
+                    style="display: none; justify-content: center; gap: 20px;">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+
+        window.addEventListener("load", function () {
+            document.getElementById("loader").classList.add("hide");
+        });
+
+        const info = {};
+
+        // Generar información por defecto para todos los nodos
+        document.querySelectorAll(".node").forEach(node => {
+            info[node.innerText] = {
+                tipo: "normal",
+                titulo: node.innerText,
+                foto: "logo-sena.png",
+                descripcion: "Información correspondiente al cargo de " + node.innerText + "."
+            };
+        });
+
+        /* ==== DATOS ESPECÍFICOS ==== */
+
+        info["Grupo Administrativo Complejo Paloquemao"] = {
+            tipo: "jerarquia",
+            titulo: "Grupo Administrativo Complejo Paloquemao",
+            superiores: [
+                {
+                    titulo: "JUAN RICARDO MONTEALEGRE",
+                    descripcion: "Líder de Grupo de Apoyo Administrativo Mixto",
+                    foto: "JUAN RICARDO MONTEALEGRE.jpg"
+                }
+            ],
+            apoyos: []
+        };
+
+        info["Comités"] = {
+            tipo: "cartas",
+            titulo: "Comités del Centro",
+            cartas: [
+                {
+                    titulo: "Comité Primario",
+                    descripcion: "Gestión Operativa: Es el equipo directivo del centro (subdirector, coordinadores, etc.) que toma decisiones sobre el funcionamiento diario. Planificación: Ejecuta el plan de acción del centro, gestionando los recursos humanos y físicos. Seguimiento: Realiza el seguimiento a los resultados de formación y metas de la Regional."
+                },
+                {
+                    titulo: "Comité Técnico",
+                    descripcion: "Asesoría y Pertinencia: Recomienda programas de formación alineados con las necesidades de los sectores productivos, regionales y nacionales Evaluación: Evalúa periódicamente el funcionamiento del centro de formación y presenta informes anuales.Actualización: Ajusta los diseños técnico-pedagógicos para que la formación sea pertinente Articulación: Logra la articulación entre los centros de formación, el entorno productivo y los planes regionales."
+                },
+                {
+                    titulo: "Comité Pedagógico",
+                    descripcion: "Gestión Pedagógica: Define las estrategias pedagógicas para asegurar la calidad y el mejoramiento continuo de la FPI. Innovación: Implementa metodologías didácticas activas y herramientas técnicas que facilitan el aprendizaje. Formación por Competencias: Asegura el desarrollo de competencias técnicas (saber hacer), conocimientos científicos (saber) y actitudes (saber ser)."
+                }
+            ]
+        };
+
+        info["Mesas Sectoriales"] = {
+            tipo: "cartas",
+            titulo: "Mesas Sectoriales",
+            descripcion: "Define las funciones y conocimientos laborales, en conjunto con la academia, el gobierno y la industria, para 85 sectores productivos. Son el resultado de la normalización y describen, de forma clara y paso a paso, cómo realizar las funciones laborales, garantizando calidad y pertinencia.",
+            cartas: [
+                {
+                    titulo: "Mesa de Diseño \n Fredy Prieto",
+                    descripcion: "Descripción o información : define estándares para ocupaciones como diseño industrial, orientadas a crear productos útiles y seguros.",
+                    foto: "FREDDY PRIETO.png"
+                },
+                {
+                    titulo: "Mesa de Metrología \n Luis Gabriel",
+                    descripcion: "define estándares para ocupaciones relacionadas con la medición y verificación, asegurando instrumentos calibrados y confiables.",
+                    foto: "Luis Gabriel.jpeg"
+                }
+            ]
+        };
+
+        info["Apoyo logistico"] = {
+            tipo: "jerarquia",
+            titulo: "Apoyo Logístico",
+            superiores: [],
+            columnas: 2,
+            apoyos: [
+                {
+                    titulo: "Jorge Alberto Gaona",
+                    descripcion: "Descripción del primer rol de apoyo logístico.",
+                    foto: "JORGE GAONA.jpeg"
+                },
+                {
+                    titulo: "Luis Eduardo Cruz Ramirez  ",
+                    descripcion: "Descripción del segundo rol de apoyo logístico.<br>Lecruz@sena.edu.co",
+                    foto: "Luis Cruz.jpg"
+                }
+            ]
+        };
+
+        info["Sistema Integrado de Gestión SIGA"] = {
+            tipo: "jerarquia",
+            titulo: "Sistema Integrado de Gestión SIGA",
+            superiores: [],
+            columnas: 3,
+            apoyos: [
+                {
+                    titulo: "Miguel Alejandro Paez Ramirez",
+                    descripcion: "Profesional de calidad",
+                    foto: "MIGUEL ANGEL PAEZ.png"
+                },
+                {
+                    titulo: "Maria Alejandra Cuestas Betancur",
+                    descripcion: "Profesional SST",
+                    foto: "ALEJANDRA CUESTAS.png"
+                },
+                {
+                    titulo: "Daniela Alejandra Quintero Bautista",
+                    descripcion: "Profesional Ambiental",
+                    foto: "DANIELA QUINTERO.jpg"
+                }
+            ]
+        };
+
+        // Coordinación Académica
+        info["Coordinación Académica"] = {
+            tipo: "jerarquia",
+            titulo: "Coordinación Académica",
+            superiores: [
+                {
+                    titulo: "Edgar Aurelio Gelves Albarracín",
+                    descripcion: "Coordinación de innovación y desarrollo tecnológico",
+                    foto: "EDGAR GELVES.png"
+                },
+                {
+                    titulo: "Edgar Ramos Perilla",
+                    descripcion: "Coordinación de desarrollo tecnológico industrial<br>jperillar@sena.edu.co",
+                    foto: "EDGAR RAMOS.png"
+                }
+            ],
+            apoyos: {
+                izq: [
+                    {
+                        titulo: "ANYI LIZET PANQUEVA RIAÑO",
+                        descripcion: "Apoyo directo del coordinador, encargada de la agenda, comites de las fichas relacionadas, cuentas de cobro<br>apanquevar@sena.edu.co",
+                        foto: "ANYI LIZET PANQUEVA RIAÑO.jpg"
+                    }
+                ],
+                compartidos: [
+                    {
+                        titulo: "JOSÉ DAVID CORTÉS FAJARDO",
+                        descripcion: "PQRS, Cuentas de cobro, correos de coordinación<br>jdcortes@sena.edu.co",
+                        foto: "JOSÉ DAVID CORTÉS FAJARDO.PNG"
+                    },
+                    {
+                        titulo: "Andres Robayo",
+                        descripcion: "Contratación, compra de materiales, inducción, programación de ambientes y subsede",
+                        foto: "logo-sena.png"
+                    },
+                    {
+                        titulo: "JEISSON ESTEBAN CASTRO CARVAJAL",
+                        descripcion: "Titulada y complementaria virtual, actas, y comites<br>jecastroc@sena.edu.co",
+                        foto: "JEISSON ESTEBAN CASTRO CARVAJAL.png"
+                    }
+                ],
+                der: [
+                    {
+                        titulo: "MARCO ANTONIO SAAVEDRA RODRIGUEZ",
+                        descripcion: "Apoyo directo del coordinador, encargado de la agenda, comites de las fichas relacionadas, cuentas de cobro<br>masaavedrar@sena.edu.co",
+                        foto: "MARCO ANTONIO SAAVEDRA RODRIGUEZ.jpeg"
+                    }
+                ]
+            }
+        };
+
+        info["Subdirección CDM"] = {
+            tipo: "normal",
+            titulo: "José Ricardo Peréz Camargo",
+            foto: "JOSÉ RICARDO.png",
+            descripcion: "Rol encargado de dirigir, orientar y coordinar la Formación Profesional Integral y administrativa del Centro de formación a su cargo garantizando la calidad, pertinencia y cobertura de sus programas a través de procesos formativos de más y mejores personas para contribuir con el desarrollo social, económico, educativo y tecnológico del país."
+        };
+
+        info["Gestión Documental"] = {
+            tipo: "normal",
+            titulo: "Sulma Constanza Alvarez Vega",
+            foto: "SULMA ALVAREZ.png",
+            descripcion: "Pendientes"
+        };
+
+        info["Secretaría"] = {
+            tipo: "normal",
+            titulo: "Juan Felipe Poveda Michely",
+            foto: "JUAN FELIPE POVEDA.png",
+            descripcion: "•Juan Felipe Poveda: Seguimiento y tramite de las PQRSDF que son correspondientes al centro de formación también el encargado de radicadas novedades de funcionarios tales como nombramientos retiro incapacidad etc, el encargado también de realizar comisiones de los funcionarios "
+        };
+
+        info["Talento Humano"] = {
+            tipo: "normal",
+            titulo: "Yenny Ximena Gonzalez Cristancho",
+            foto: "YENNY XIMENA.png",
+            descripcion: "Encargada de la gestión y talento humano de funcionarios, apoyo en en contratación de equipo juridico para PSP"
+        };
+
+        info["Relacionamiento Corporativo"] = {
+            tipo: "normal",
+            titulo: "EMILY ANDREA MURILLO",
+            foto: "EMILY ANDREA MURILLO.png",
+            descripcion: "Gestiono el relacionamiento corporativo e institucional y de cooperación así mismo género las comunicaciones del Centro de formación."
+        };
+
+        info["Registro calificado"] = {
+            tipo: "normal",
+            titulo: "David Felipe Corredor Puerto",
+            foto: "DAVID FELIPE CORREDOR PUERTO.jpg",
+            descripcion: "Profesional encargado del registro calificado"
+        };
+
+        info["Bilinguismo"] = {
+            tipo: "normal",
+            titulo: "Sol Carolina Saenz",
+            foto: "SOL SAENZ.png",
+            descripcion: "Profesional encargada del bilinguismo"
+        };
+
+        info["TEO´s"] = {
+            tipo: "jerarquia",
+            titulo: "TEO's (Expertos)",
+            superiores: [],
+            columnas: 5,
+            apoyos: [
+                {
+                    titulo: "EDUVIGES URREGO HERNÁNDEZ",
+                    descripcion: "Trabajadora Oficial<br>eduurrego@sena.edu.co",
+                    foto: "EDUVIGES URREGO HERNÁNDEZ.png"
+                },
+                {
+                    titulo: "María Pilar Arias Acosta ",
+                    descripcion: "Trabajadora Oficial<br>mdparias@sena.edu.co",
+                    foto: "MARIA PILAR ARIAS.jpeg"
+                },
+                {
+                    titulo: "Nancy Rosario Sánchez Rodríguez ",
+                    descripcion: "Trabajadora Oficial<br>nsanchezr@sena.edu.co",
+                    foto: "Nancy Rosario Sánchez Rodríguez.jpg"
+                },
+                {
+                    titulo: "Sandra magaly ospina oviedo ",
+                    descripcion: "Trabajadora Oficial<br>Smospina@sena.edu.co",
+                    foto: "Sandra magaly ospina oviedo.jpg"
+                },
+                {
+                    titulo: "Patricia",
+                    descripcion: "Trabajadora Oficial<br>spguerrero@sena.edu.co",
+                    foto: "logo-sena.png"
+                }
+            ]
+        };
+
+        info["Bienestar al Aprendiz"] = {
+            tipo: "jerarquia",
+            titulo: "Bienestar al Aprendiz",
+            superiores: [
+                {
+                    titulo: "Diana Carolina Higuera Riaño",
+                    descripcion: "Líder de Bienestar. Implementa el plan de bienestar para asegurar beneficios y la participación de los aprendices en actividades formativas.",
+                    foto: "DIANA HIGUERA.png"
+                }
+            ],
+            columnas: 3,
+            apoyos: [
+                { titulo: "Juan Camilo Bernal", descripcion: "Psicosocial<br>jcbernalf@sena.edu.co", foto: "JUAN CAMILO BERNAL FRANCO.jpeg" },
+                { titulo: "Kiara Maly Moreno", descripcion: "Psicosocial", foto: "Kiara1.jpeg" },
+                { titulo: "ANGYE LIZETH CORREA CALDERON", descripcion: "Psicosocial<br>alcorrea@sena.edu.co", foto: "ANGYE LIZETH CORREA CALDERON.jpg" },
+                { titulo: "Matilde Catherine Garzón", descripcion: "Enfermería<br>matilde.garzon@sena.edu.co", foto: "MATILDE CATHERINE GARZÓN.jpeg" },
+                { titulo: "ANA ZULENA OSPINA LONDOÑO", descripcion: "Enfermería<br>aospinalo@sena.edu.co", foto: "ANA ZULENA OSPINA LONDOÑO.jpeg" },
+                { titulo: "CARLOS ANDRES VARGAS HUELGOS", descripcion: "Cultura", foto: "CARLOS ANDRES VARGAS HUELGOS.jpg" },
+                { titulo: "OSCAR IVAN REYES BEJARANO", descripcion: "Deporte<br>oireyes@sena.edu.co", foto: "OSCAR IVAN REYES BEJARANO.jpeg" },
+                { titulo: "María Hermencia Alva", descripcion: "Apoyo", foto: "logo-sena.png" },
+                { titulo: "PAULA ANDRÉA QUEVEDO ORTIZ", descripcion: "Apoyo<br>pquevedo@sena.edu.co", foto: "PAULA ANDRÉA QUEVEDO ORTIZ.jpg" }
+            ]
+        };
+
+        info["Contrato de Aprendizaje"] = {
+            tipo: "normal",
+            titulo: "Hedson Alejandro Rodríguez",
+            foto: "ALEJANDRO RODRIGUEZ.png",
+            descripcion: "Líder de contrato de aprendizaje. \nGestión de ofertas, validación de contratos, actualización y soporte en el aplicativo SGVA, y vinculación en la cadena de formación."
+        };
+
+        info["Administración Educativa"] = {
+            tipo: "jerarquia",
+            titulo: "Administración Educativa",
+            superiores: [
+                {
+                    titulo: "Marco Antonio Torres Martínez",
+                    descripcion: "Coordinación administración educativa. Gestión de la oferta educativa: convocatorias, inscripción, matrícula y certificaciones.<br>matorres@sena.edu.co",
+                    foto: "MARCO TORRES.png"
+                }
+            ],
+            columnas: 3,
+            apoyos: [
+                {
+                    titulo: "Laura  Yohanna Rojas Moreno",
+                    descripcion: "Apoyo administrativo y gestión de trámites.<br>lyrojasm@sena.edu.co",
+                    foto: "LAURA ROJAS.jpeg"
+                },
+                {
+                    titulo: "Mónica Yisela Sánchez Soto",
+                    descripcion: "Apoyo administrativo y gestión de trámites.<br>mysanchezs@sena.edu.co",
+                    foto: "Mónica Yisela Sánchez Soto.jpg"
+                },
+                {
+                    titulo: "David Andres Cardozo Niño",
+                    descripcion: "Apoyo administrativo y gestión de trámites.<br>dcardozon@sena.edu.co",
+                    foto: "DAVID ANDRÉS CARDOZO NIÑO.png"
+                }
+            ]
+        };
+
+        info["Coordinación de formación profesional integral"] = {
+            tipo: "jerarquia",
+            titulo: "Coordinación de Formación Profesional Integral",
+            superiores: [
+                {
+                    titulo: "Sonia Rocio Rey Horta",
+                    descripcion: "Coordinar, supervisar y optimizar el apoyo técnico y operativo brindado al subdirector del centro de formación por el grupo de Formación Integral, Gestión Educativa y Promoción y Relaciones Corporativas, asegurando el cumplimiento de los procesos misionales del Centro de formación.",
+                    foto: "SONIA REY.png"
+                }
+            ],
+            columnas: 3,
+            apoyos: [
+                {
+                    titulo: "Carlos Alberto Rojas",
+                    descripcion: "Apoyo administrativo y gestión de trámites.<br>rojasm@sena.edu.co",
+                    foto: "CARLOS ROJAS.jpg"
+                },
+                {
+                    titulo: "Jaider González",
+                    descripcion: "Apoyo administrativo y gestión de trámites.<br>jagonzalezv@sena.edu.co",
+                    foto: "JAIDER GONZALEZ VARELA.jpg"
+                },
+                {
+                    titulo: "Andrea Milena Pazsos Diaz",
+                    descripcion: "Apoyo de programación de horarios y SOFIA Plus<br>ampazsos@sena.edu.co",
+                    foto: "andrea_Andrea Milena Pazsos.png"
+                }
+            ]
+        };
+
+        info["Evaluación y Certificación de Competencias Laborales"] = {
+            tipo: "jerarquia",
+            titulo: "Evaluación y Certificación de Competencias Laborales",
+            superiores: [
+                {
+                    titulo: "Yeni Yulied Olaya Sanchez",
+                    descripcion: "El esperticie experiencia y conocimiento de cada persona a nivel nacional, este proceso tiene el objetivo de evaluar y certificar la experiencia, la esperticie y el conocimiento que tiene una persona en el área de su ocupación y su vida laboral ",
+                    foto: "Yeni Yulied.png"
+                }
+            ],
+            apoyos: [
+                {
+                    titulo: "Paul Giovanny Muñoz Bohórquez",
+                    descripcion: "Norma Padagógica Presencial <br>pgmunoz@sena.edu.co",
+                    foto: "PAUL GIOVANNY.jpeg"
+                },
+                {
+                    titulo: "Alejandro Rubio Rodriguez",
+                    descripcion: "Evaluador de Competencias Laborales Diseño y Sector Educativo<br>arubior@sena.edu.co",
+                    foto: "ALEJANDRO RUBIO.jpg"
+                },
+                {
+                    titulo: "Leidy Paola Aguilar Orjuela",
+                    descripcion: "Evaluación y Certificación de competencia laboral<br>laguilaro@sena.edu.co",
+                    foto: "LEIDY PAOLA.jpg"
+                },
+                {
+                    titulo: "Claudia Teresa Alvarez Riapira",
+                    descripcion: "Apoyo administrativo y gestión de trámites.<br>ctalvarez@sena.edu.co",
+                    foto: "CLAUDIA TERESA ALVAREZ RIAPIRA.png"
+                }
+            ],
+            inferiores: [
+                {
+                    titulo: "Nidia Gutierrez Galvis",
+                    descripcion: "Apoyo del area ECCL<br>ngutierrezg@sena.edu.co",
+                    foto: "NIDIA GUTIERREZ GALVIS.jpg"
+                }
+            ]
+        };
+
+        info["Gestion contractual"] = {
+            tipo: "jerarquia",
+            titulo: "Equipo Jurídico",
+            superiores: [
+                {
+                    titulo: "Candelaria Vallejo",
+                    descripcion: "Lider de la gestión contractual del centro",
+                    foto: "CANDELARIA VALLEJO.png"
+                }
+            ],
+            columnas: 5,
+            apoyos: [
+                {
+                    titulo: "Fradney Rodríguez",
+                    descripcion: "Dinamizador de planeación",
+                    foto: "ANDRÉS RAMIREZ.png"
+                },
+                {
+                    titulo: "Marilyn Cano Bonilla",
+                    descripcion: "Abogada lider de bienes<br>mcanob@sena.edu.co",
+                    foto: "Marilyn Cano.jpeg"
+                },
+                {
+                    titulo: "María del Mar Ortiz",
+                    descripcion: "Abogada lider PSP<br>mortiz@sena.edu.co",
+                    foto: "Maria del mar.jpeg"
+                },
+                {
+                    titulo: "Mariana Vargas Ramos",
+                    descripcion: "Apoyo jurídico.<br>mavargar@sena.edu.co",
+                    foto: "Mariana Vargas.jpeg"
+                },
+                {
+                    titulo: "Cristian Julian Martinez Castiblanco",
+                    descripcion: "Apoyo jurídico.<br>cjmartinez@sena.edu.co",
+                    foto: "CRISTIAN MARTINEZ.jpeg"
+                }
+            ]
+        };
+
+        info["Articulación con la Educación Media"] = {
+            tipo: "jerarquia",
+            titulo: "Articulación con la Educación Media",
+            superiores: [
+                {
+                    titulo: "JHON ALBERTO ALTAMAR RENDON",
+                    descripcion: "Líder de Articulación con la Educación Media.<br>jaaltamar@sena.edu.co",
+                    foto: "JHON ALBERTO ALTAMAR RENDON.jpg"
+                }
+            ],
+            columnas: 4,
+            apoyos: [
+                { titulo: "DANIEL ALBERTO ARDILA CARRASQUILLA", descripcion: "Instructor Articulación<br>dardilac@sena.edu.co", foto: "DANIEL ALBERTO ARDILA CARRASQUILLA.jpg" },
+                { titulo: "JHEYSON FABIAN VILLAVISAN BUITRAGO", descripcion: "Instructor Articulación<br>jvillavisan@sena.edu.co", foto: "JHEYSON FABIAN VILLAVISAN BUITRAGO.jpg" },
+                { titulo: "OMAR OSWALDO ZAMBRANO AREVALO", descripcion: "Instructor Articulación<br>oozambrano@sena.edu.co", foto: "OMAR OSWALDO ZAMBRANO AREVALO.jpeg" },
+                { titulo: "NELSON OSWALDO SANTA GARCIA", descripcion: "Instructor Articulación<br>nsantag@sena.edu.co", foto: "NELSON OSWALDO SATA GARCIA.jpg" },
+                { titulo: "CRISTIAN JOHAN CUESTA BELTRAN", descripcion: "Instructor Articulación<br>ccuestab@sena.edu.co", foto: "CRISTIAN JOHAN CUESTA BELTRÁN.jpg" },
+                { titulo: "FERNANDO ANDRES SALGUERO CRUZ", descripcion: "Instructor Articulación<br>fsalgueroc@sena.edu.co", foto: "FERNANDO ANDRÉS SALGUERO CRUZ.jpg" },
+                { titulo: "GIOVANNI DE JESUS MONTAÑEZ CAMACHO", descripcion: "Instructor Articulación<br>gjmontanez@sena.edu.co", foto: "GIOVANNI DE JESUS MONTAÑEZ CAMACHO.jpg" },
+                { titulo: "CRISTIAN CAMILO CARRILLO CUBILLOS", descripcion: "Instructor Articulación<br>ucccarrillo@sena.edu.co", foto: "CRISTIAN CAMILO CARRILLO CUBILLOS.jpeg" },
+                { titulo: "INOCENCIO ZUÑIGA CONDE", descripcion: "Instructor Articulación<br>izuniga@sena.edu.co", foto: "INOCENCIO ZUÑIGA CONDE.jpg" },
+                { titulo: "WASHINGTON LEON NIETO ARCE", descripcion: "Instructor Articulación<br>wnieto@sena.edu.co", foto: "WASHINGTON NIETO ARCE.jpeg" },
+                { titulo: "GUILLERMO SANCHEZ ISAZA", descripcion: "Instructor Articulación<br>gsanchezis@sena.edu.co", foto: "GUILLERMO SANCHEZ ISAZA.jpg" }
+            ]
+        };
+
+        info["Servicios Tecnológicos (TICs)"] = {
+            tipo: "jerarquia",
+            titulo: "Servicios Tecnológicos (TICs)",
+            superiores: [
+                { titulo: "Juan David López Peña", descripcion: "Lider TICs<br>Jlopezp@sena.edu.co", foto: "JUAN DAVID LOPEZ PEÑA.jpeg" },
+                { titulo: "Juan Carlos Baquero", descripcion: "Lider TICs", foto: "JUAN CARLOS BAQUERO.png" }
+            ],
+            columnas: 3,
+            apoyos: [
+                { titulo: "Jose Luis Barbosa Cubides", descripcion: "Apoyo TICs<br>Jbarbosac@sena.edu.co", foto: "JOSÉ LUIS BARBOSA CUBIDES.jpeg" },
+                { titulo: "Luz Estella López Molina", descripcion: "Apoyo TICs<br>luzlopez@sena.edu.co", foto: "LUZ ESTELLA LOPEZ MOLINA.png" },
+                { titulo: "Robinson Silva Garces", descripcion: "Apoyo TICs", foto: "ROBINSON SILVA GARCES.jpeg" },
+                { titulo: "Vanessa Alexandra Rojas", descripcion: "Apoyo TICs", foto: "Vanessa Alexandra Rojas.jpeg" },
+                { titulo: "Juan Diego Mendoza", descripcion: "Apoyo TICs", foto: "Juan Diego Mendoza.jpeg" }
+            ]
+        };
+
+        info["Biblioteca"] = {
+            tipo: "jerarquia",
+            titulo: "Biblioteca",
+            superiores: [],
+            columnas: 2,
+            apoyos: [
+                {
+                    titulo: "Alexandra Cristina Ardila Rubio",
+                    descripcion: "Apoyo Biblioteca<br>aardilar@sena.edu.co",
+                    foto: "ALEXANDRA ARDILA.jpeg"
+                },
+                {
+                    titulo: "Gina Paola Moreno",
+                    descripcion: "Apoyo Biblioteca<br>gpmoreno@sena.edu.co",
+                    foto: "GINA PAOLA MORENO.jpeg"
+                }
+            ]
+        };
+
+        info["Emprendimiento"] = {
+            tipo: "jerarquia",
+            titulo: "Emprendimiento",
+            superiores: [],
+            columnas: 2,
+            apoyos: [
+                {
+                    titulo: "Douglas Cárdenas Ardila",
+                    descripcion: "Encargado de Emprendimiento<br>docardenasa@sena.edu.co",
+                    foto: "DOUGLAS FRANCHESKOLY CARDENAS.jpg"
+                },
+                {
+                    titulo: "Tulia Alejandra Torres Esvcobar",
+                    descripcion: "Encargada de Emprendimiento<br>tatorres@sena.edu.co",
+                    foto: "TULIA ALEJANDRA TORRES ESCOBAR.jpg"
+                }
+            ]
+        };
+
+        info["Grupo de investigación GIDIME"] = {
+            tipo: "jerarquia",
+            titulo: "Grupo de investigación GIDIME",
+            superiores: [
+                {
+                    titulo: "OSCAR RICARDO RIVEROS AGUIRRE",
+                    descripcion: "Líder de Grupo de Investigación",
+                    foto: "OSCAR RICARDO RIVEROS.jpg"
+                }
+            ],
+            columnas: 4,
+            apoyos: []
+        };
+
+        info["Tecnoacademia"] = {
+            tipo: "jerarquia",
+            titulo: "Tecnoacademia",
+            superiores: [
+                {
+                    titulo: "Sandra Patricia Guerrero",
+                    descripcion: "Dinamizadora tecnoacademia<br>spguerrero@sena.edu.co",
+                    foto: "SANDRA PATRICIA GUERRERO.jpg"
+                },
+                {
+                    titulo: "LUIS DANIEL PUENTES SUAREZ",
+                    descripcion: "Emprendimiento - Empresarismo. Supervisor Tecnoparque - Tecnoacademia.<br>ldpuentes@sena.edu.co",
+                    foto: "LUIS DANIEL PUENTES SUAREZ.jpg"
+                }
+            ],
+            columnas: 4,
+            apoyos: [
+                {
+                    titulo: "Yulied Paola Orjuela Beltrán",
+                    descripcion: "Orientadora vocacional<br>yorjuela@sena.edu.co",
+                    foto: "YULIED PAOLA ORJUELA BELTRAN.jpg",
+                    centrado: true
+                },
+                {
+                    titulo: "Diego Estiven Barreto González",
+                    descripcion: "Facilitador<br>dbarreto@sena.edu.co",
+                    foto: "Diego Estiven Barreto González.jpg"
+                },
+                {
+                    titulo: "Vicrley Andres Gil Chaparro",
+                    descripcion: "Facilitador<br>vagil@sena.edu.co",
+                    foto: "Vicrley Andres Gil Chaparro.jpg"
+                },
+                {
+                    titulo: "Martha Lucia Carrero Arango",
+                    descripcion: "Facilitadora<br>mcarreroa@sena.edu.co",
+                    foto: "MARTHA LUCIA CARRERO.jpg"
+                },
+                {
+                    titulo: "Jose Alejandro Peña Hurtado",
+                    descripcion: "Facilitadora<br>Japenah@sena.edu.co",
+                    foto: "JOSE ALEJANDRO PEÑA.jpg"
+                }
+            ]
+        };
+
+        info["Tecnoparque Nodo Bogotá"] = {
+            tipo: "jerarquia",
+            titulo: "Tecnoparque Nodo Bogotá",
+            superiores: [
+                {
+                    titulo: "Sandra Patricia Guerrero",
+                    descripcion: "Dinamizadora tecnoacademia<br>spguerrero@sena.edu.co",
+                    foto: "SANDRA PATRICIA GUERRERO.jpg"
+                },
+                {
+                    titulo: "LUIS DANIEL PUENTES SUAREZ",
+                    descripcion: "Emprendimiento - Empresarismo. Supervisor Tecnoparque - Tecnoacademia.<br>ldpuentes@sena.edu.co",
+                    foto: "LUIS DANIEL PUENTES SUAREZ.jpg"
+                }
+            ],
+            columnas: 4,
+            apoyos: [
+                {
+                    titulo: "Nataly Timaran Kulish",
+                    descripcion: "Experta<br>Ntimaran@sena.edu.co",
+                    foto: "Nataly Timaran Kulis.png"
+                },
+                {
+                    titulo: "Yudy Angelica Ramirez Walteros",
+                    descripcion: "Experta<br>Yaramirez@sena.edu.co",
+                    foto: "YUDY ANGELICA RAMIREZ.jpeg"
+                },
+                {
+                    titulo: "Maria Alejandra Granja Ardila",
+                    descripcion: "Experta<br>Mgranja@sena.edu.co",
+                    foto: "Maria Alejandra Granja Ardila.png"
+                },
+                {
+                    titulo: "Liliana Margarita Agualimpia Montaña",
+                    descripcion: "Experta<br>lagualimpiam@sena.edu.co",
+                    foto: "Liliana Margarita Agualimpia Montaña.jpg"
+                },
+                {
+                    titulo: "Isaac Romero Gutierrez",
+                    descripcion: "Apoyo tecnoparque<br>iromero@sena.edu.co",
+                    foto: "ISAAC ROMERO GUTIERREZ.jpeg",
+                    centrado: true
+                }
+            ]
+        };
+
+        info["Laboratorio de Calibración Medicion Industriales"] = {
+            tipo: "jerarquia",
+            titulo: "Laboratorio de Calibración Medicion Industriales",
+            superiores: [
+                {
+                    titulo: "Sandra Patricia Guerrero",
+                    descripcion: "Dinamizadora tecnoacademia<br>spguerrero@sena.edu.co",
+                    foto: "SANDRA PATRICIA GUERRERO.jpg"
+                }
+            ],
+            columnas: 3,
+            apoyos: [
+                {
+                    titulo: "Germán Benítez Martínez",
+                    descripcion: "Tecnico de laboratorio<br>gbenitem@sena.edu.co",
+                    foto: "GERMAN BENITEZ MARTINEZ.png"
+                },
+                {
+                    titulo: "Óscar Yobany Vega Hernández",
+                    descripcion: "Gestor tecnico del laboratorio<br>ovega@sena.edu.co",
+                    foto: "OSCAR YOBANY VEGA HERNANDEZ.jpeg"
+                },
+                {
+                    titulo: "Leidy Viviana Cuta Pinto",
+                    descripcion: "Tecnico de laboratorio",
+                    foto: "LEIDY VIVIANA CUTA PINTO.jpg"
+                }
+            ]
+        };
+
+        info["Instructores"] = {
+            tipo: "jerarquia",
+            titulo: "Instructores",
+            superiores: [],
+            columnas: 5,
+            apoyos: [
+                { titulo: "NESTOR GUILLERMO MONTAÑO GOMEZ", descripcion: "Instructor<br>ngmontano@sena.edu.co", foto: "NESTOR GUILLERMO MONTAÑO GOMEZ.jpg" },
+                { titulo: "ANGÉLICA MARÍA TRIANA GUARNIZO", descripcion: "Instructor<br>atrianag@sena.edu.co", foto: "ANGELICA MARÍA TRIANA GUARNIZO.png" },
+                { titulo: "JULIO ROBERTO GALVIS CARDOZO", descripcion: "Instructor<br>jgalvisc@sena.edu.co", foto: "JULIO ROBERTO GALVIS CARDOZO.png" },
+                { titulo: "RAMON EMILIO GONZALEZ RODRIGUEZ", descripcion: "Instructor<br>regonzalezr@sena.edu.co", foto: "RAMON EMILIO GONZALEZ RODRIGUEZ.png" },
+                { titulo: "JEFRY GIOVANI GONZALEZ TELLEZ", descripcion: "Instructor<br>jggonzalezt@sena.edu.co", foto: "JEFRY GIOVANI GONOZALEZ TELLEZ.jpg" },
+                { titulo: "YAMILY YOHANA BELLO VILLAMIL", descripcion: "Instructor<br>yybello@sena.edu.co", foto: "YAMILY YOHANA.jpg" },
+                { titulo: "ELSA MARIA JUNCA BERNAL", descripcion: "Instructor<br>ejunca@sena.edu.co", foto: "ELSA MARIA JUNCA BERNAL.jpeg" },
+                { titulo: "CESAR ALEXANDER RAMIREZ FERRO", descripcion: "Instructor<br>caramirezf@sena.edu.co", foto: "CESAR ALEXANDER RAMIREZ FERRO.jpg" },
+                { titulo: "LUIS EDUARDO ALVAREZ MENESES", descripcion: "Instructor", foto: "LUIS EDUARDO ALVAREZ MENESES.jpg" },
+                { titulo: "EDUBIN TORRES PEÑA", descripcion: "Instructor", foto: "EDUBIN TORRES PEÑA.jpg" },
+                { titulo: "GERSON PEREZ CASTRO", descripcion: "Instructor", foto: "GERSON PEREZ CASTRO.jpg" },
+                { titulo: "JOSE ANDRES ZAMBRANO DIAZ", descripcion: "Instructor<br>Jazambrano@sena.edu.co", foto: "JOSÉ ANDRÉS ZAMBRANO DÍAZ.jpg" },
+                { titulo: "GERMAN DARIO ROJAS FRANCO", descripcion: "Instructor", foto: "GERMAN DARIO ROJAS FRANCO.jpg" },
+                { titulo: "LUIS ENRIQUE ARIAS CHAVARRO", descripcion: "Instructor<br>learias@sena.edu.co", foto: "LUIS ENRIQUE ARIAS CHAVARRO.jpg" },
+                { titulo: "CARLOS PÉREZ ALVAREZ", descripcion: "Instructor<br>Carpereza@sena.edu.co", foto: "CARLOS PERÉZ ALVAREZ.jpg" },
+                { titulo: "CESAR AUGUSTO SUAREZ BUITRAGO", descripcion: "Instructor<br>csuarezb@sena.edu.co", foto: "CESAR AUGUSTO SUAREZ BUITRAGO.jpeg" },
+                { titulo: "CESAR AUGUSTO PEÑA MATEUS", descripcion: "Instructor", foto: "CESAR AUGUSTO PEÑA MATEUS.jpg" },
+                { titulo: "MILENA ANDREA ORTIZ HUERTAS", descripcion: "Instructor<br>pquevedo@sena.edu.co", foto: "MILENA ANDREA ORTIZ HUERTAS.jpg" },
+                { titulo: "IVAN ANDRES MEDINA BOLIVAR", descripcion: "Instructor", foto: "IVAN ANDRES MEDINA BOLIVAR.jpg" },
+                { titulo: "LAURA VALENTINA SANDOVAL CIFUENTES", descripcion: "Instructor", foto: "LAURA VALENTINA SANDOVAL CIFUENTES.jpg" },
+                { titulo: "JUAN CAMILO RODRIGUEZ RAMIREZ", descripcion: "Instructor<br>julrodriguez@sena.edu.co", foto: "JUAN CAMILO RODRIGUEZ RAMIREZ.jpeg" },
+                { titulo: "LUIS ANTONIO LORZA TAYLOR", descripcion: "Instructor<br>llorza@sena.edu.co", foto: "LUIS ANTONIO LORZA TAYLOR.jpg" },
+                { titulo: "MAURICIO ANDRES UMBARILA FIGUEROA", descripcion: "Instructor<br>mumbarilaf@sena.edu.co", foto: "MAURICIO ANDRÉS UMBARILA FIGUEROA.jpg" },
+                { titulo: "DOMINIQUE DIDYMEDOME FUENTES", descripcion: "Instructor<br>dddome@sena.edu.co", foto: "DOMINIQUE DIDYME  DOME FUENTES.jpg" },
+                { titulo: "ALEX ALBERTO ALZATE JAIMES", descripcion: "Instructor<br>aaalzate@sena.edu.co", foto: "ALEX ALBERTO ALZATE JAIMES.png" },
+                { titulo: "JENY ESTEFANIA SUAREZ LADINO", descripcion: "Instructor<br>jesuarezl@sena.edu.co", foto: "JENNY ESTEFANIA SUAREZ LADINO.jpeg" },
+                { titulo: "JUAN FRANCISCO MARTINEZ PEREZ", descripcion: "Instructor", foto: "JUAN FRANCISCO MARTINEZ PEREZ.jpg" },
+                { titulo: "FABIO HERNAN ESPEJO COBOS", descripcion: "Instructor", foto: "FABIO HERNAN ESPEJO COBOS.jpg" },
+                { titulo: "CARLOS ANDRES ECHE LOPEZ", descripcion: "Instructor<br>cechel@sena.edu.co", foto: "CARLOS ANDRÉS ECHE LOPEZ.jpg" },
+                { titulo: "HELBERT RODRIGUEZ AGUDELO", descripcion: "Instructor<br>hrodrigueza@sena.edu.co", foto: "HELBERT RODRIGUEZ AGUDELO.jpg" },
+                { titulo: "HERNAN FELIPE LOPEZ DURAN", descripcion: "Instructor<br>helopezdu@sena.edu.co", foto: "HERNAN FELIPE LOPEZ DURAN.jpg" },
+                { titulo: "JUAN DAVID VASQUEZ VILLALBA", descripcion: "Instructor<br>jvasquezv@sena.edu.co", foto: "JUAN DAVID VASQUEZ VILLALBA.jpeg" },
+                { titulo: "MILTON JOHANNY SAENZ CAICEDO", descripcion: "Instructor<br>mjsaenz@sena.edu.co", foto: "MILTON JOHANNY SAENZ CAICEDO.jpg" },
+                { titulo: "LUIS SEBASTIAN GONZALEZ RODRIGUEZ", descripcion: "Instructor<br>lsgonzalezr@sena.edu.co", foto: "LUIS SEBASTIAN GONZALEZ RODRIGUEZ.jpg" },
+                { titulo: "JAIRO ALBERTO ROMERO GUTIERREZ", descripcion: "Instructor<br>jromerog@sena.edu.co", foto: "JAIRO ALBERTO ROMERO GUTIERREZ.jpg" },
+                { titulo: "JAIME ALEJANDRO GAMBA REYES", descripcion: "Instructor", foto: "JAIME ALEJANDRO GAMBA REYES.jpg" },
+                { titulo: "GINA PAOLA DIAZ AVENDAÑO", descripcion: "Instructor<br>gdiaza@sena.edu.co", foto: "GINA PAOLA DIAZ AVENDAÑO.jpeg" },
+                { titulo: "CAROLINA MENDOZA VIVAS", descripcion: "Instructor<br>cmendozav@sena.edu.co", foto: "CAROLINA MENDOZA VIVAS.png" },
+                { titulo: "CLAUDIA BELTRAN RODRIGUEZ", descripcion: "Instructor", foto: "CLAUDIA BELTRAN RODRIGUEZ.jpg" },
+                { titulo: "LEONARDO LASTRA", descripcion: "Instructor<br>llastras@sena.edu.co", foto: "LEONARDO LASTRA.jpg" },
+                { titulo: "JUAN JOSE BOTELLO CASTELLANOS", descripcion: "Instructor<br>jbotelloc@sena.edu.co", foto: "JUAN JOSÉ BOTELLO CASTELLANOS.jpeg" },
+                { titulo: "YUDI ZULEYMA TIMANA CELIS", descripcion: "Instructor<br>YTIMANACE@SENA.EDU.CO", foto: "YUDI ZULEYMA TIMANA CELIS.jpg" },
+                { titulo: "JORGE LUIS URIBE PARRA", descripcion: "Instructor", foto: "JORGE LUIS URIBE PARRA.jpg" },
+                { titulo: "BRAYAN STEVEN MONTAÑA MARTINEZ", descripcion: "Instructor", foto: "BRAYAN STEVEN MONTAÑA MARTINEZ.jpg" },
+                { titulo: "ALFONSO VARGAS CRUZ", descripcion: "Instructor", foto: "ALFONSO VARGAS CRUZ.jpg" },
+                { titulo: "LUISA FERNANDA ROSAS CÁRDENAS", descripcion: "Instructor<br>lfrosas@sena.edu.co", foto: "LUISA FERNANDA ROSAS CÁRDENAS.jpg" },
+                { titulo: "JORGE MARIO RODRÍGUEZ VARGAS", descripcion: "Instructor", foto: "JORGE MARIO RODRÍGUEZ VARGAS.jpg" },
+                { titulo: "RITA RUBIELA RINCON BADILLO", descripcion: "Instructor<br>rrinconb@sena.edu.co", foto: "RITA RUBIELA RINCON BADILLO.jpg" },
+                { titulo: "DAVID TORO TRIANA", descripcion: "Instructor", foto: "DAVID TORO TRIANA.jpg" },
+                { titulo: "SANDRA AYDEE LOPEZ CONTADOR", descripcion: "Instructor<br>slopezc@sena.edu.co", foto: "SANDRA AYDEE LOPEZ CONTADOR.jpg" },
+                { titulo: "HEIDY MELISA BAUTISTA OJEDA", descripcion: "Instructor<br>hmbautista@sena.edu.co", foto: "HEIDY MELISA BAUTISTA OJEDA.jpeg" },
+                { titulo: "NORHA HELENA CRIOLLO MONTOYA", descripcion: "Instructor<br>ncriollo@sena.edu.co", foto: "NORHA HELENA CRIOLLO MONTOYA.jpg" },
+                { titulo: "JAVIER ORLANDO RODRIGUEZ RODRIGUEZ", descripcion: "Instructor<br>crodriguezn@sena.edu.co", foto: "JAVIER ORLANDO RODRIGUEZ RODRIGUEZ.jpg" },
+                { titulo: "DARWIN ANDRÉS GOMEZ TIQUE", descripcion: "Instructor<br>dgomezt@sena.edu.co", foto: "DARWIN ANDRÉS GOMÉZ TIQUE.jpeg" },
+                { titulo: "NINA DIAZ OSPINA", descripcion: "Instructor", foto: "NINA DIAZ OSPINA.jpg" },
+                { titulo: "JAIME HERNANDO TORRES VASQUEZ", descripcion: "Instructor<br>jtorresva@sena.edu.co", foto: "JAIME HERNANDO TORRES VASQUEZ.jpeg" },
+                { titulo: "MILCON MONTENEGRO GAMBA", descripcion: "Instructor<br>mmontenegrog@sena.edu.co", foto: "MILCON MONTENEGRO GAMBA.jpg" },
+                { titulo: "ALBA ISABEL LOPEZ RUBIANO", descripcion: "Instructor", foto: "ALBA ISABEL LOPEZ RUBIANO.jpg" },
+                { titulo: "RODRIGO ACERO BECERRA", descripcion: "Instructor", foto: "RODRIGO ACERO BECERRA.jpg" },
+                { titulo: "JOHAN ESNEYDER ALFONSO PASACHOA", descripcion: "Instructor", foto: "JOHAN ESNEYDER ALFONSO PASACHOA.jpg" },
+                { titulo: "ISAI ANDRES TORRES DOCTOR", descripcion: "Instructor<br>itorresd@sena.edu.co", foto: "ISAI ANDRES TORRES DOCTOR.jpg" },
+                { titulo: "CARLOS ANDRES RODRIGUEZ NEIRA", descripcion: "Instructor<br>crodriguezn@sena.edu.co", foto: "CARLOS ANDRES RODRIGUEZ NEIRA.jpg" },
+                { titulo: "VICTOR DANIEL LOPEZ MUÑOZ", descripcion: "Instructor", foto: "VICTOR DANIEL LOPEZ MUÑOZ.jpg" },
+                { titulo: "JULIETH ZAHIRA GONZALEZ VILLAMIL", descripcion: "Instructor<br>jzgonzalez@sena.edu.co", foto: "JULIETH ZAHIRA GONZALEZ VILLAMIL.jpg" },
+                { titulo: "JULIAN ANDRES RAMIREZ TRUJILLO", descripcion: "Instructor<br>julrodriguez@sena.edu.co", foto: "JULIAN ANDRES RAMIREZ TRUJILLO.jpg" },
+                { titulo: "LEIDI ESTEFANY MENDEZ VIANA", descripcion: "Instructor<br>lemendez@sena.edu.co", foto: "LEIDI ESTEFANY MENDEZ VIANA.jpg" },
+                { titulo: "FERNANDO ROJAS ROMERO", descripcion: "Instructor<br>frojasro@sena.edu.co", foto: "FERNANDO ROJAS ROMERO.jpg" },
+                { titulo: "ONEL MONTENEGRO", descripcion: "Instructor", foto: "ONEL MONTENEGRO.jpg" },
+                { titulo: "SANDRA VIANEY VEGA", descripcion: "Instructor<br>svegav@sena.edu.co", foto: "SANDRA VIANNEY VEGA VEGA.jpeg" },
+                { titulo: "PEDRO ELADIO GARCÍA", descripcion: "Instructor", foto: "PEDRO ELADIO GARCÍA.jpg" },
+                { titulo: "SANDRA YANNETH RODRIGUEZ RODRIGUEZ", descripcion: "Instructor<br>crodriguezn@sena.edu.co", foto: "SANDRA YANNETH RODRIGUEZ RODRIGUEZ.jpg" },
+                { titulo: "JOSE MANUEL PERILLA RAMOS", descripcion: "Instructor<br>jperillar@sena.edu.co", foto: "JOSE MANUEL PERILLA RAMOS.jpg" },
+                { titulo: "HUGO ALEXANDER MEDINA ULLOA", descripcion: "Instructor<br>hmedinau@sena.edu.co", foto: "HUGO ALEXANDER MEDINA ULLOA.jpg" },
+                { titulo: "LUIS HERNANDO PRIETO", descripcion: "Instructor", foto: "LUIS HERNANDO PRIETO.jpg" },
+                { titulo: "NELSON IGNACIO CORREA", descripcion: "Instructor", foto: "NELSON IGNACIO CORREA.jpg" },
+                { titulo: "SAUL SANTAMARIA GUTIERREZ", descripcion: "Instructor<br>ssantamariag@sena.edu.co", foto: "SAUL SANTAMARIA GUTIERREZ.jpg" },
+                { titulo: "Jhon Jairo Castro Rodriguez", descripcion: "Instructor", foto: "Jhon Jairo Castro Rodriguez.jpg" },
+                { titulo: "Oscar Ricar Riveros Aguirre", descripcion: "Instructor", foto: "Oscar Ricar Riveros Aguirre.jpg" },
+                { titulo: "Vanessa Alexandra Zuñiga Rodelo", descripcion: "Instructor<br>vzuniga@sena.edu.co", foto: "VANESSA ALEXANDRA ZUÑIGA RODELO.png" },
+                { titulo: "Deivys Guillermo Morales Uribe", descripcion: "Instructor", foto: "Deivys Guillermo Morales Uribe.jpg" }
+            ]
+        };
+
+        /* ==== LÓGICA DE INTERACCIÓN ==== */
+
+        document.querySelectorAll(".node").forEach(node => {
+            node.addEventListener("click", function () {
+                let nombreNodo = this.innerText;
+
+                if (info[nombreNodo]) {
+                    let datos = info[nombreNodo];
+
+                    if (datos.tipo === "jerarquia") {
+                        document.getElementById("vista-normal").style.display = "none";
+                        document.getElementById("vista-cartas").style.display = "none";
+                        document.getElementById("vista-jerarquia").style.display = "block";
+
+                        document.getElementById("titulo-jerarquia").innerText = datos.titulo;
+
+                        let descJerarquia = document.getElementById("descripcion-jerarquia");
+                        if (datos.descripcion) {
+                            descJerarquia.innerText = datos.descripcion;
+                            descJerarquia.style.display = "block";
+                        } else {
+                            descJerarquia.style.display = "none";
+                        }
+
+                        let topContainer = document.getElementById("jerarquia-top-container");
+                        let bottomContainer = document.getElementById("jerarquia-bottom-container");
+                        let inferiorContainer = document.getElementById("jerarquia-inferior-container");
+
+                        topContainer.innerHTML = "";
+                        bottomContainer.innerHTML = "";
+                        inferiorContainer.innerHTML = "";
+
+                        // Renderizar Coordinadores (Superiores)
+                        datos.superiores.forEach(sup => {
+                            topContainer.innerHTML += `
+                                <div class="card card-superior">
+                                    <img src="${sup.foto}" class="card-foto" alt="Foto">
+                                    <h3>${sup.titulo}</h3>
+                                    <p>${sup.descripcion}</p>
+                                </div>
+                            `;
+                        });
+
+                        // Renderizar Apoyos
+                        if (datos.apoyos.izq && datos.apoyos.compartidos && datos.apoyos.der) {
+                            // Vista agrupada (izq / compartidos / der)
+                            bottomContainer.className = 'jerarquia-bottom';
+
+                            const generarCardsHtml = (array) => array.map(a => `
+                                <div class="card card-apoyo">
+                                    <img src="${a.foto}" class="card-foto" alt="Foto">
+                                    <h3>${a.titulo}</h3>
+                                    <p>${a.descripcion}</p>
+                                </div>`).join('');
+
+                            bottomContainer.innerHTML = `
+                                <div class="apoyo-group directo">
+                                    ${generarCardsHtml(datos.apoyos.izq)}
+                                </div>
+                                <div class="apoyo-group compartido">
+                                    ${generarCardsHtml(datos.apoyos.compartidos)}
+                                </div>
+                                <div class="apoyo-group directo">
+                                    ${generarCardsHtml(datos.apoyos.der)}
+                                </div>
+                            `;
+                        } else if (Array.isArray(datos.apoyos)) {
+                            // Vista cuadrícula plana
+                            let gridClass = 'grid-layout'; // auto-fit por defecto
+                            if (datos.columnas === 5) gridClass = 'grid-5';
+                            if (datos.columnas === 4) gridClass = 'grid-4';
+                            if (datos.columnas === 3) gridClass = 'grid-3';
+                            if (datos.columnas === 2) gridClass = 'grid-2';
+                            bottomContainer.className = 'jerarquia-bottom ' + gridClass;
+
+                            datos.apoyos.forEach(apoyo => {
+                                if (apoyo.vacio) {
+                                    bottomContainer.innerHTML += `<div style="visibility: hidden;"></div>`;
+                                } else {
+                                    let styleStr = apoyo.centrado ? ' style="grid-column: 1 / -1; justify-self: center;"' : '';
+                                    bottomContainer.innerHTML += `
+                                        <div class="card card-apoyo"${styleStr}>
+                                            <img src="${apoyo.foto}" class="card-foto" alt="Foto">
+                                            <h3>${apoyo.titulo}</h3>
+                                            <p>${apoyo.descripcion}</p>
+                                        </div>
+                                    `;
+                                }
+                            });
+                        }
+
+                        // Renderizar Inferiores si existen
+                        if (datos.inferiores && Array.isArray(datos.inferiores)) {
+                            inferiorContainer.style.display = "flex";
+                            datos.inferiores.forEach(inf => {
+                                inferiorContainer.innerHTML += `
+                                    <div class="card card-apoyo card-inferior" style="max-width: 250px;">
+                                        <img src="${inf.foto}" class="card-foto" alt="Foto">
+                                        <h3>${inf.titulo}</h3>
+                                        <p>${inf.descripcion}</p>
+                                    </div>
+                                `;
+                            });
+                        } else {
+                            inferiorContainer.style.display = "none";
+                        }
+                    }
+                    else if (datos.tipo === "cartas") {
+                        document.getElementById("vista-normal").style.display = "none";
+                        document.getElementById("vista-jerarquia").style.display = "none";
+                        document.getElementById("vista-cartas").style.display = "block";
+
+                        document.getElementById("titulo-cartas").innerText = datos.titulo;
+
+                        let descCartas = document.getElementById("descripcion-cartas");
+                        if (datos.descripcion) {
+                            descCartas.innerText = datos.descripcion;
+                            descCartas.style.display = "block";
+                        } else {
+                            descCartas.style.display = "none";
+                        }
+
+                        let contenedorCartas = document.getElementById("cards-container");
+                        contenedorCartas.innerHTML = "";
+
+                        datos.cartas.forEach(carta => {
+                            let fotoHtml = carta.foto ? `<img src="${carta.foto}" class="card-foto" alt="Foto" style="width: 100px; height: 100px; margin-bottom: 15px;">` : '';
+                            contenedorCartas.innerHTML += `
+                                <div class="card" style="text-align: center;">
+                                    ${fotoHtml}
+                                    <h3>${carta.titulo}</h3>
+                                    <p>${carta.descripcion}</p>
+                                </div>
+                            `;
+                        });
+                    }
+                    else {
+                        document.getElementById("vista-cartas").style.display = "none";
+                        document.getElementById("vista-jerarquia").style.display = "none";
+                        document.getElementById("vista-normal").style.display = "block";
+
+                        document.getElementById("titulo").innerText = datos.titulo;
+                        document.getElementById("descripcion").innerText = datos.descripcion;
+                        document.getElementById("modalFoto").src = datos.foto;
+                    }
+
+                    document.getElementById("modal").classList.add("active");
+                }
+            });
+        });
+
+        // Función para cerrar el modal
+        function closeModal() {
+            document.getElementById("modal").classList.remove("active");
+        }
+
+        window.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && document.getElementById("modal").classList.contains("active")) {
+                closeModal();
+            }
+        });
+
+        document.getElementById("modal").addEventListener("click", function (event) {
+            if (event.target === this) {
+                closeModal();
+            }
+        });
+
+    </script>
+</body>
+
+</html>
